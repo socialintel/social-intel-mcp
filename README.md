@@ -1,30 +1,149 @@
 # Social Intel MCP
 
-MCP server for Instagram influencer search. Pay per request in USDC via
-[x402](https://x402.org) — no API keys, no subscriptions, no accounts.
+> Instagram influencer discovery for AI agents. Pay per call in USDC via
+> [x402](https://x402.org) — no API keys, no subscriptions, no sign-up.
 
-- **Live endpoint:** https://socialintel.dev/mcp
-- **Main site:** https://socialintel.dev
-- **Pricing:** $0.50 USDC (up to 20 results) • $0.80 (limit=50) • $1.30 (limit=100), on Base or Solana
-- **Free demo:** `demo=true` returns 3 results with no payment
+[![MIT license](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org)
+[![MCP compatible](https://img.shields.io/badge/MCP-compatible-6f42c1.svg)](https://modelcontextprotocol.io)
+[![x402 payments](https://img.shields.io/badge/x402-payments-f7931a.svg)](https://x402.org)
+[![socialintel.dev](https://img.shields.io/badge/homepage-socialintel.dev-222.svg)](https://socialintel.dev)
+[![socialintel-mcp MCP server](https://glama.ai/mcp/servers/socialintel/socialintel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/socialintel/socialintel-mcp)
 
-## What this server exposes
+[**socialintel.dev**](https://socialintel.dev) is a data layer for AI agents
+running influencer-outreach, brand-research, and creator-intelligence
+workflows. This repository ships an MCP server that exposes the same data
+through the Model Context Protocol so any MCP-compatible client (Claude,
+Cursor, VS Code, Cline, …) can call it natively.
 
-One tool: `search_leads`. Ten parameters, all optional.
+## 📋 Table of Contents
+
+- [🚀 Quickstart — hosted endpoint](#-quickstart--hosted-endpoint)
+- [🔌 MCP clients](#-mcp-clients)
+- [🛠️ Tools](#️-tools)
+- [💰 Payment flow (x402)](#-payment-flow-x402)
+- [🎯 Use cases](#-use-cases)
+- [🎛️ Configuration](#️-configuration)
+- [🧪 Free demo mode](#-free-demo-mode)
+- [🌐 Multiple transports](#-multiple-transports)
+- [🔒 Privacy & telemetry](#-privacy--telemetry)
+- [🗺️ Related](#️-related)
+- [📄 License](#-license)
+
+## 🚀 Quickstart — hosted endpoint
+
+**Recommended.** Point any MCP client that speaks HTTP/SSE or streamable
+transport directly at our hosted server:
+
+```
+https://socialintel.dev/mcp
+```
+
+No install, no pip, no Docker. Your agent's x402 client handles payment on
+each `tools/call`.
+
+If your client needs a stdio wrapper (Claude Desktop on older versions, some
+CLI clients), see the [MCP clients](#-mcp-clients) section for `uvx` /
+`pip install` setups that proxy stdio → HTTPS.
+
+## 🔌 MCP clients
+
+### Claude Desktop
+
+macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "socialintel": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/socialintel/socialintel-mcp",
+        "socialintel-mcp"
+      ],
+      "env": {
+        "SOCIAL_INTEL_API_URL": "https://socialintel.dev"
+      }
+    }
+  }
+}
+```
+
+Restart Claude Desktop. `search_leads` appears in the tool list.
+
+### Cursor
+
+Preferences → MCP → add server:
+
+```json
+{
+  "socialintel": {
+    "command": "uvx",
+    "args": ["--from", "git+https://github.com/socialintel/socialintel-mcp", "socialintel-mcp"]
+  }
+}
+```
+
+### VS Code (with GitHub Copilot or Continue)
+
+`.vscode/mcp.json` in your workspace:
+
+```json
+{
+  "servers": {
+    "socialintel": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/socialintel/socialintel-mcp", "socialintel-mcp"]
+    }
+  }
+}
+```
+
+### Cline (VS Code extension)
+
+Cline auto-detects MCP servers from `cline_mcp_settings.json`. Add the same
+server block as Claude Desktop above.
+
+### Cherry Studio / Zed / any MCP-compatible client
+
+Use the stdio command:
+
+```
+uvx --from git+https://github.com/socialintel/socialintel-mcp socialintel-mcp
+```
+
+Or point the client at the hosted HTTP endpoint if it supports remote MCPs:
+`https://socialintel.dev/mcp`
+
+### Direct pip install
+
+```bash
+pip install git+https://github.com/socialintel/socialintel-mcp
+SOCIAL_INTEL_API_URL=https://socialintel.dev socialintel-mcp
+```
+
+## 🛠️ Tools
+
+### `search_leads`
+
+Search Instagram influencers by demographics, location, keyword, or
+business category.
 
 | Param | Type | What it does |
 |---|---|---|
-| `query` | string | Keyword search on name/bio (e.g. `yoga`, `travel blogger`) |
-| `country` | string | ISO code (`US`, `DE`, `FR`, `UK`, `IN`, `BR`) or full name (`United States`) |
-| `city` | string | City filter (e.g. `Los Angeles`). Use with `country` for local targeting |
-| `category` | string | Instagram business category: `Fitness`, `Beauty`, `Travel`, `Food & Beverage`, `Gaming`, `Fashion`, `Lifestyle`, `Sports`, `Education`, `Finance`, `Tech`, ... |
-| `gender` | string | `male` or `female` (also accepts `man` / `woman`) |
-| `min_followers` | int | Floor; `10000` for micro-influencers, `100000` for macros |
-| `max_followers` | int | Ceiling; `100000` to exclude large brands |
+| `query` | string | Keyword on name/bio (e.g. `yoga`, `travel blogger`) |
+| `country` | string | ISO code (`US`, `DE`, `UK`, `IN`, `BR`) or full name |
+| `city` | string | City filter (e.g. `Los Angeles`). Pair with `country` |
+| `category` | string | `Fitness` · `Beauty` · `Travel` · `Food & Beverage` · `Gaming` · `Fashion` · `Lifestyle` · `Sports` · `Education` · `Finance` · `Tech` · … |
+| `gender` | string | `male` / `female` (also `man` / `woman`) |
+| `min_followers` | int | Floor. `10000` = micro, `100000` = macro |
+| `max_followers` | int | Ceiling. `100000` excludes mega-accounts |
 | `limit` | int | 1–100 (default 20). Price scales with limit |
 | `demo` | bool | `true` = 3 free preview results, no payment |
 
-Each result row:
+Each result:
 
 ```json
 {
@@ -40,94 +159,31 @@ Each result row:
 }
 ```
 
-`public_email` is populated where available (roughly half of business accounts;
-lower for personal creator accounts — Instagram platform reality, not a
-filter we apply).
+`public_email` is populated where available — higher on business-verified
+accounts, lower on personal creator accounts (Instagram platform reality,
+not a filter we apply).
 
-## Install
+## 💰 Payment flow (x402)
 
-### Claude Desktop / Cursor / any MCP-compatible client
+Agent payments follow the [x402 protocol](https://x402.org): a 402 Payment
+Required response carries signed payment requirements; the client signs a
+USDC transfer and retries; the server verifies + settles through a
+facilitator and returns results.
 
-Add to your MCP config (on macOS Claude Desktop: `~/Library/Application Support/Claude/claude_desktop_config.json`):
+1. Agent calls `search_leads(category="Fitness", country="US")`.
+2. Server replies `HTTP 402` with `extensions.bazaar` metadata and accepts
+   blocks for **Base (USDC)** and **Solana (USDC)**.
+3. If the client runs an x402 client library
+   ([`x402-httpx`](https://pypi.org/project/x402-httpx/),
+   [`agentcash`](https://github.com/merit-systems/agentcash), the TypeScript
+   `x402` package, etc.), it signs a transfer on either chain and retries.
+4. Our server verifies + settles via the **CDP facilitator** (primary —
+   also catalogues us on [agentic.market](https://agentic.market)) or
+   **PayAI facilitator** (fallback). Results return on the retried call.
 
-```json
-{
-  "mcpServers": {
-    "social-intel": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/socialintel/social-intel-mcp",
-        "social-intel-mcp"
-      ],
-      "env": {
-        "SOCIAL_INTEL_API_URL": "https://socialintel.dev"
-      }
-    }
-  }
-}
-```
+**Pricing** — transparent per-call, no minimums:
 
-Restart the client. You should see `search_leads` in the tool list.
-
-### Direct Python install (for custom agents / scripts)
-
-```bash
-pip install "git+https://github.com/socialintel/social-intel-mcp"
-```
-
-Then run as an MCP server via stdio:
-
-```bash
-SOCIAL_INTEL_API_URL=https://socialintel.dev \
-  python -m social_intel_mcp
-```
-
-### Remote MCP endpoint (no install)
-
-Connect any MCP client that speaks HTTP/SSE to:
-
-```
-https://socialintel.dev/mcp
-```
-
-## Payment flow (what actually happens)
-
-1. Your agent calls `search_leads(category="Fitness", country="US")`.
-2. This server forwards the call to `https://socialintel.dev/v1/search`.
-3. The API returns HTTP 402 with `x402` payment requirements in the body.
-4. If your agent/runtime has an x402 client (e.g.
-   [agentcash](https://github.com/merit-systems/agentcash),
-   [x402-httpx](https://pypi.org/project/x402-httpx/)), it signs a USDC
-   transfer on Base or Solana and retries. The server verifies + settles
-   through a facilitator and returns the results.
-5. If your client doesn't speak x402, set `demo=true` to get 3 preview
-   results with no payment, or follow the `one_command` hint in the 402
-   response body (includes `npx agentcash@latest fetch <url>`).
-
-See https://x402.org for the spec.
-
-## Typical use cases
-
-```
-# Find fitness influencers in the US:
-search_leads(category="Fitness", country="US", limit=20)
-
-# Micro-influencers (10K–100K followers):
-search_leads(query="yoga", min_followers=10000, max_followers=100000)
-
-# Food creators in LA:
-search_leads(city="Los Angeles", category="Food & Beverage")
-
-# Free preview (no payment):
-search_leads(category="Beauty", demo=True)
-```
-
-## Cost model
-
-Transparent per-call pricing — no monthly minimums:
-
-| Limit | Price (USDC) |
+| Limit | USDC |
 |---|---|
 | 1–20 | $0.50 |
 | 50 | $0.80 |
@@ -135,18 +191,124 @@ Transparent per-call pricing — no monthly minimums:
 
 Formula: `$0.50 + max(0, limit − 20) × $0.01`.
 
-## Related
+Free demo with `demo=true` skips payment entirely; see
+[Free demo mode](#-free-demo-mode).
 
-- **x402 protocol:** https://x402.org
-- **agentcash** (x402 CLI/SDK): https://github.com/merit-systems/agentcash
-- **Base network (USDC):** https://basescan.org
-- **CDP Bazaar listing:** https://agentic.market
+## 🎯 Use cases
 
-## License
+### Micro-influencer discovery for brand outreach
+
+```python
+search_leads(
+    category="Beauty",
+    country="US",
+    min_followers=15000,
+    max_followers=200000,
+    limit=50,
+)
+```
+
+Returns 50 beauty micro-influencers in the US, with public business emails
+where available.
+
+### Local creator sourcing (city-level)
+
+```python
+search_leads(
+    city="Los Angeles",
+    category="Food & Beverage",
+    min_followers=10000,
+    limit=20,
+)
+```
+
+LA food creators with 10K+ followers.
+
+### Keyword + demographics fusion
+
+```python
+search_leads(
+    query="personal trainer",
+    gender="female",
+    country="United Kingdom",
+    min_followers=50000,
+    max_followers=500000,
+)
+```
+
+Female personal trainers in the UK, mid-to-large follower tier.
+
+### Free exploration before paying
+
+```python
+search_leads(category="Travel", country="Germany", demo=True)
+```
+
+Returns 3 preview results with no payment — perfect for validating filters
+before spending.
+
+## 🎛️ Configuration
+
+| Env var | Default | Purpose |
+|---|---|---|
+| `SOCIAL_INTEL_API_URL` | `http://localhost:8000` | Base URL for the upstream API. Set to `https://socialintel.dev` for production. |
+| `POSTHOG_API_KEY` | (empty) | Optional — if set, the MCP server emits anonymous usage events to PostHog. Empty by default so there's no silent telemetry. |
+| `POSTHOG_HOST` | `https://us.i.posthog.com` | Only used when `POSTHOG_API_KEY` is set. |
+
+## 🧪 Free demo mode
+
+Pass `demo=true` on any `search_leads` call. You get up to 3 preview
+results, no payment required. The response includes an `upgrade_message`
+pointing at the paid URL so your agent can switch to paid mode after
+validating filters.
+
+Demo is rate-limited to 5 requests per IP per hour. It reads from our
+cache rather than the live data source, so content reflects recent queries
+rather than live platform state.
+
+## 🌐 Multiple transports
+
+- **stdio** (default) — `uvx --from git+... socialintel-mcp`
+- **HTTPS / streamable** — connect directly to `https://socialintel.dev/mcp`
+- **SSE** — the hosted endpoint also serves Server-Sent Events for clients
+  that prefer it
+
+The hosted endpoint is the simplest path — zero install, identical tool
+definitions.
+
+## 🔒 Privacy & telemetry
+
+This server emits one anonymous event per tool call when `POSTHOG_API_KEY`
+is set:
+
+- `mcp_search_leads` — includes only the filter shape (query, country,
+  category, gender, follower range, limit, demo flag) and the resulting
+  row count. No profile usernames, no emails, no payer addresses.
+
+Events are **off by default** (no key means no capture). If you enable
+telemetry you can point it at your own PostHog project — set
+`POSTHOG_API_KEY` to your own key and the events go to your instance, not
+ours.
+
+Payment-level telemetry (x402 settle, transaction hashes, revenue) is
+captured server-side by socialintel.dev, not by this MCP wrapper.
+
+## 🗺️ Related
+
+- **Website:** [socialintel.dev](https://socialintel.dev)
+- **API docs:** [socialintel.dev/docs](https://socialintel.dev/docs)
+- **OpenAPI spec:** [socialintel.dev/openapi.json](https://socialintel.dev/openapi.json)
+- **x402 protocol:** [x402.org](https://x402.org)
+- **agentcash (x402 CLI/SDK):** [github.com/merit-systems/agentcash](https://github.com/merit-systems/agentcash)
+- **Base network (USDC):** [basescan.org](https://basescan.org)
+- **CDP Bazaar discovery:** [agentic.market](https://agentic.market)
+- **Model Context Protocol:** [modelcontextprotocol.io](https://modelcontextprotocol.io)
+
+## 📄 License
 
 MIT — see [LICENSE](./LICENSE).
 
-## Issues
+## 🐛 Issues
 
-Bug reports, feature requests, and agent integration questions welcome:
-https://github.com/socialintel/social-intel-mcp/issues
+Bug reports, feature requests, agent-integration questions:
+[github.com/socialintel/socialintel-mcp/issues](https://github.com/socialintel/socialintel-mcp/issues)

@@ -1,5 +1,5 @@
 [project]
-name = "social-intel-mcp"
+name = "socialintel-mcp"
 version = "0.1.0"
 description = "MCP server for Instagram influencer search via x402 micropayments. Pay-per-call, no API keys."
 readme = "README.md"
@@ -7,7 +7,7 @@ license = { text = "MIT" }
 authors = [
     { name = "Social Intel", email = "SebastianWall@proton.me" },
 ]
-keywords = ["mcp", "x402", "instagram", "influencer", "agent", "model-context-protocol"]
+keywords = ["mcp", "x402", "instagram", "influencer", "agent", "model-context-protocol", "socialintel"]
 requires-python = ">=3.10"
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -28,12 +28,12 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://socialintel.dev"
-Repository = "https://github.com/socialintel/social-intel-mcp"
+Repository = "https://github.com/socialintel/socialintel-mcp"
 Documentation = "https://socialintel.dev/docs"
-Issues = "https://github.com/socialintel/social-intel-mcp/issues"
+Issues = "https://github.com/socialintel/socialintel-mcp/issues"
 
 [project.scripts]
-social-intel-mcp = "mcp_server:mcp.run"
+socialintel-mcp = "mcp_server:mcp.run"
 
 [build-system]
 requires = ["hatchling"]
